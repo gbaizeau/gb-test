@@ -306,6 +306,7 @@
         const db = getFirestore(app);
         const auth = getAuth(app);
         const provider = new GoogleAuthProvider();
+        
         provider.setCustomParameters({ prompt: 'select_account' });
 
         let currentUser = null;
@@ -321,7 +322,7 @@
         let chartInstance = null;
         
         let currentWorkoutDate = new Date();
-        let currentWorkoutExercises = [];
+        let currentWorkoutExercises = []; // Tableau d'objets : {name, sets, reps, weight}
         
         window.forceShowInput = {}; 
         window.exerciseCompleted = {}; // Suivi manuel "Terminer l'exercice"
@@ -388,7 +389,7 @@
             try {
                 await setPersistence(auth, browserLocalPersistence);
                 await signInWithPopup(auth, provider);
-            } catch (error) { alert("Erreur de connexion : " + error.message); }
+            } catch (error) { console.error(error); }
         });
 
         document.getElementById('btn-logout').addEventListener('click', () => signOut(auth));
@@ -494,8 +495,7 @@
             try {
                 await addDoc(collection(db, `users/${currentUser.uid}/customExercises`), { name });
                 document.getElementById(inputId).value = '';
-                alert("Exercice créé et ajouté à la liste !");
-            } catch (e) { alert("Erreur lors de la création."); }
+            } catch (e) { console.error(e); }
         };
 
         function updateExerciseDropdowns() {
@@ -649,7 +649,7 @@
                     btn.innerText = "Enregistrer la note";
                     btn.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-500');
                 }, 2000);
-            } catch (e) { alert("Erreur."); }
+            } catch (e) { console.error(e); }
         };
 
         window.addExerciseToWorkout = async () => {
@@ -707,7 +707,7 @@
                         reps: newReps, weight: newWeight
                     });
                     window.editingLogId = null;
-                } catch(e) { alert("Erreur de mise à jour."); }
+                } catch(e) { console.error(e); }
             }
         };
 
@@ -800,7 +800,7 @@
                 const card = document.createElement('div');
                 card.className = "exercise-card";
                 
-                const targetSets = (!isString && exObj.sets) ? parseInt(exObj.sets) : 3; // Default to 3 sets
+                const targetSets = (!isString && exObj.sets) ? parseInt(exObj.sets) : 3; 
                 const targetReps = (!isString && exObj.reps) ? exObj.reps : "";
                 const targetWeight = (!isString && exObj.weight !== undefined) ? exObj.weight : "";
                 
@@ -871,7 +871,6 @@
 
                 const nextSetNum = exLogs.length + 1;
                 
-                // Recherche du poids de la dernière session (pour pré-remplissage intelligent)
                 const dateLimit = new Date(currentWorkoutDate);
                 dateLimit.setHours(0,0,0,0);
                 let pastLogs = allLogs.filter(l => l.exercise === exName && l.ts && l.ts.toDate() < dateLimit);
@@ -960,16 +959,15 @@
                     exercise: exName, weight, reps, ts: Timestamp.fromDate(tsDate)
                 });
                 
-                // Lancement du timer si l'exercice n'est pas encore terminé
-                const details = getExerciseDetails(exName);
-                const targetSets = details ? (parseInt(details.sets) || 3) : 3;
+                const planEx = currentWorkoutExercises.find(e => e.name === exName);
+                const targetSets = (planEx && planEx.sets) ? parseInt(planEx.sets) : 3;
                 const todayLogs = allLogs.filter(l => l.exercise === exName && l.ts && new Date(l.ts.toDate()).toDateString() === currentWorkoutDate.toDateString());
                 
                 if (todayLogs.length + 1 < targetSets && !window.exerciseCompleted[exName]) {
                     window.startTimer(45);
                 }
                 
-            } catch (e) { alert("Erreur d'enregistrement."); }
+            } catch (e) { console.error(e); }
         };
 
         // --- PARTAGE ---
@@ -989,7 +987,7 @@
                 }
                 await setDoc(doc(db, "shared", "partner_sync"), payload);
                 alert("Séance envoyée ! Ton partenaire peut maintenant la récupérer.");
-            } catch (e) { alert("Erreur lors de l'envoi de la séance."); }
+            } catch (e) { console.error(e); }
         };
 
         window.importPartnerWorkout = async () => {
@@ -1015,7 +1013,7 @@
                 } else {
                     alert("Aucune séance n'a été partagée récemment.");
                 }
-            } catch (e) { alert("Erreur lors de la récupération."); }
+            } catch (e) { console.error(e); }
         };
 
         // --- PLANNING ---
@@ -1230,7 +1228,7 @@
                     closeDayEditor();
                     loadWeekView(); 
                     if(selectedPlanDateStr === getLocalDateStr(currentWorkoutDate) || targetDateStr === getLocalDateStr(currentWorkoutDate)) loadWorkoutForDate();
-                } catch(e) { alert("Erreur lors du décalage."); }
+                } catch(e) { console.error(e); }
             }
         };
 
@@ -1259,7 +1257,7 @@
                         if(selectedPlanDateStr === getLocalDateStr(currentWorkoutDate)) loadWorkoutForDate();
                     }
                 } else { alert("Aucun plan trouvé à cette date !"); }
-            } catch(e) { alert("Erreur lors de la copie."); }
+            } catch(e) { console.error(e); }
         };
 
         // --- REHAB ---
@@ -1273,7 +1271,7 @@
                     painMorning: morning, painActivity: activity, notes, ts: serverTimestamp()
                 });
                 document.getElementById('rehab-notes').value = '';
-            } catch (e) { alert("Erreur d'enregistrement."); }
+            } catch (e) { console.error(e); }
         };
 
         window.deleteRehab = async (logId) => {
@@ -1282,7 +1280,7 @@
             }
         };
 
-        // --- HISTORIQUE ---
+        // --- HISTORIQUE COMPLET DES SÉANCES ---
         function renderWorkoutHistory() {
             const container = document.getElementById('workout-history-list');
             if(!container) return;
