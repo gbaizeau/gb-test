@@ -6,6 +6,8 @@
     <title>XMAS '26 Fitness</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <!-- Librairie légère pour le Drag & Drop sur mobile -->
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Inter', sans-serif; background-color: #121212; color: #ffffff; }
@@ -67,13 +69,19 @@
         <div id="view-workout">
             
             <!-- Navigation par Date & Titre de Séance modifiable -->
-            <div class="mb-6 flex items-center justify-between bg-[#1c1c1e] p-4 rounded-2xl shadow-lg border border-[#333]">
-                <button onclick="changeWorkoutDate(-1)" class="bg-[#2c2c2e] w-10 h-10 rounded-full flex items-center justify-center font-bold text-slate-300 hover:text-white transition shrink-0">&larr;</button>
-                <div class="text-center flex-1 mx-2">
-                    <input type="text" id="workout-day-title-input" onchange="saveWorkoutSessionName()" class="bg-transparent text-xl font-black text-white text-center w-full outline-none border-b border-transparent focus:border-violet-500 transition placeholder-slate-600" placeholder="Nom de la séance...">
-                    <p class="text-slate-400 text-xs font-medium uppercase tracking-wider mt-1" id="current-date-display">Date</p>
+            <div class="mb-6 flex flex-col items-center bg-[#1c1c1e] p-4 rounded-2xl shadow-lg border border-[#333]">
+                <div class="flex items-center justify-between w-full">
+                    <button onclick="changeWorkoutDate(-1)" class="bg-[#2c2c2e] w-10 h-10 rounded-full flex items-center justify-center font-bold text-slate-300 hover:text-white transition shrink-0">&larr;</button>
+                    <div class="text-center flex-1 mx-2">
+                        <input type="text" id="workout-day-title-input" onchange="saveWorkoutSessionName()" class="bg-transparent text-xl font-black text-white text-center w-full outline-none border-b border-transparent focus:border-violet-500 transition placeholder-slate-600" placeholder="Nom de la séance...">
+                        <p class="text-slate-400 text-xs font-medium uppercase tracking-wider mt-1" id="current-date-display">Date</p>
+                    </div>
+                    <button onclick="changeWorkoutDate(1)" class="bg-[#2c2c2e] w-10 h-10 rounded-full flex items-center justify-center font-bold text-slate-300 hover:text-white transition shrink-0">&rarr;</button>
                 </div>
-                <button onclick="changeWorkoutDate(1)" class="bg-[#2c2c2e] w-10 h-10 rounded-full flex items-center justify-center font-bold text-slate-300 hover:text-white transition shrink-0">&rarr;</button>
+                <!-- Bouton Revenir à Aujourd'hui -->
+                <button id="return-today-btn" onclick="resetToToday()" class="hidden mt-3 bg-violet-600/20 text-violet-400 border border-violet-500/30 px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider hover:bg-violet-600 hover:text-white transition">
+                    📅 Revenir à Aujourd'hui
+                </button>
             </div>
 
             <div class="flex justify-center mb-6">
@@ -82,7 +90,7 @@
                 </div>
             </div>
 
-            <!-- Liste des exercices -->
+            <!-- Liste des exercices (Drag & Drop) -->
             <div id="workout-exercises-container" class="space-y-4"></div>
             
             <!-- Bloc Ajout d'Exercice -->
@@ -133,14 +141,11 @@
 
                 <!-- Éditeur de jour -->
                 <div id="day-editor" class="hidden bg-[#121212] border border-[#333] p-5 rounded-2xl relative">
-                    <div class="flex justify-between items-center mb-4">
-                        <h3 id="editor-date-label" class="text-white font-black text-lg">Lundi 12</h3>
-                        <button onclick="closeDayEditor()" class="text-slate-500 font-black text-2xl hover:text-white bg-[#1c1c1e] w-8 h-8 rounded-full flex items-center justify-center pb-1">&times;</button>
-                    </div>
                     
-                    <!-- Nom de la séance -->
-                    <div class="mb-5">
-                        <input type="text" id="plan-session-name" onchange="saveSessionName()" placeholder="Nommer la séance (ex: Push Day)..." class="w-full bg-[#1c1c1e] border border-[#333] text-violet-300 font-bold rounded-xl p-3 outline-none focus:border-violet-500 text-sm">
+                    <!-- Nom de la séance remplace la date redondante -->
+                    <div class="flex justify-between items-center mb-6 gap-3">
+                        <input type="text" id="plan-session-name" onchange="saveSessionName()" placeholder="Nom de la séance..." class="flex-1 bg-transparent text-xl font-black text-white outline-none border-b border-[#333] focus:border-violet-500 transition placeholder-slate-600 pb-1">
+                        <button onclick="closeDayEditor()" class="text-slate-500 font-black text-2xl hover:text-white bg-[#1c1c1e] w-8 h-8 rounded-full flex items-center justify-center pb-1 shrink-0">&times;</button>
                     </div>
 
                     <div class="mb-5">
@@ -306,7 +311,6 @@
         const db = getFirestore(app);
         const auth = getAuth(app);
         const provider = new GoogleAuthProvider();
-        
         provider.setCustomParameters({ prompt: 'select_account' });
 
         let currentUser = null;
@@ -325,10 +329,9 @@
         let currentWorkoutExercises = []; // Tableau d'objets : {name, sets, reps, weight}
         
         window.forceShowInput = {}; 
-        window.exerciseCompleted = {}; // Suivi manuel "Terminer l'exercice"
+        window.exerciseCompleted = {}; 
         window.editingLogId = null;
         
-        // Minuteur de repos
         let restTimerInterval;
 
         const categorizedExercises = {
@@ -545,6 +548,14 @@
             if(currentTodayVal && todaySelect) todaySelect.value = currentTodayVal;
         }
 
+        window.resetToToday = () => {
+            currentWorkoutDate = new Date();
+            window.editingLogId = null; 
+            window.forceShowInput = {};
+            window.exerciseCompleted = {}; 
+            loadWorkoutForDate();
+        };
+
         window.changeWorkoutDate = (offset) => {
             currentWorkoutDate.setDate(currentWorkoutDate.getDate() + offset);
             window.editingLogId = null; 
@@ -603,10 +614,13 @@
                 document.getElementById('btn-complete-workout').classList.add('hidden');
             }
 
-            if (dateStr === getLocalDateStr(new Date())) {
+            const todayStr = getLocalDateStr(new Date());
+            if (dateStr === todayStr) {
                 document.getElementById('current-date-display').innerText = "Aujourd'hui";
+                document.getElementById('return-today-btn').classList.add('hidden');
             } else {
                 document.getElementById('current-date-display').innerText = currentWorkoutDate.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'});
+                document.getElementById('return-today-btn').classList.remove('hidden');
             }
             
             if (allNotes[dateStr]) {
@@ -799,6 +813,7 @@
                 
                 const card = document.createElement('div');
                 card.className = "exercise-card";
+                card.setAttribute('data-raw-name', exName.replace(/"/g, '&quot;'));
                 
                 const targetSets = (!isString && exObj.sets) ? parseInt(exObj.sets) : 3; 
                 const targetReps = (!isString && exObj.reps) ? exObj.reps : "";
@@ -815,10 +830,13 @@
                 
                 let html = `
                     <div class="flex justify-between items-start mb-4">
-                        <div class="flex-1">
-                            <h3 class="font-black text-lg text-white leading-tight">${exName}</h3>
-                            ${planHTML}
-                            <button onclick="openLastSession('${safeName}')" class="block text-[10px] text-slate-400 underline mt-2 hover:text-white transition">🕒 Voir la dernière séance</button>
+                        <div class="flex-1 flex gap-2">
+                            <span class="drag-handle text-slate-600 cursor-grab text-xl pt-1">☰</span>
+                            <div>
+                                <h3 class="font-black text-lg text-white leading-tight">${exName}</h3>
+                                ${planHTML}
+                                <button onclick="openLastSession('${safeName}')" class="block text-[10px] text-slate-400 underline mt-2 hover:text-white transition">🕒 Voir la dernière séance</button>
+                            </div>
                         </div>
                         <button onclick="removeExerciseFromWorkout('${safeName}')" class="text-slate-500 hover:text-red-500 px-2 text-2xl leading-none ml-2">&times;</button>
                     </div>
@@ -931,6 +949,24 @@
                 
                 card.innerHTML = html;
                 container.appendChild(card);
+            });
+            
+            // Activation du Drag & Drop pour Séance
+            if(window.workoutSortable) window.workoutSortable.destroy();
+            window.workoutSortable = new Sortable(document.getElementById('workout-exercises-container'), {
+                animation: 150,
+                handle: '.drag-handle',
+                onEnd: async function (evt) {
+                    const newOrderNames = Array.from(evt.to.children).map(c => c.getAttribute('data-raw-name').replace(/&quot;/g, '"'));
+                    let newWorkoutEx = [];
+                    newOrderNames.forEach(name => {
+                        let existingObj = exercisesToShow.find(e => (typeof e === 'string' ? e : e.name) === name);
+                        if (existingObj) newWorkoutEx.push(existingObj);
+                    });
+                    currentWorkoutExercises = newWorkoutEx;
+                    const dateStr = getLocalDateStr(currentWorkoutDate);
+                    await setDoc(doc(db, `users/${currentUser.uid}/plannedWorkouts`, dateStr), { exercises: currentWorkoutExercises }, { merge: true });
+                }
             });
         }
 
@@ -1092,7 +1128,6 @@
 
         window.openDayEditor = (dateStr, dayName, dayNum) => {
             selectedPlanDateStr = dateStr;
-            document.getElementById('editor-date-label').innerText = `Édition : ${dayName} ${dayNum}`;
             document.getElementById('shift-date').value = dateStr; 
             
             const sessName = weekPlansData[dateStr]?.sessionName || "";
@@ -1137,7 +1172,10 @@
                     div.className = "bg-[#1c1c1e] p-3 rounded-xl border border-[#333]";
                     div.innerHTML = `
                         <div class="flex justify-between items-center mb-2">
-                            <div class="text-sm font-semibold text-slate-200">${exObj.name}</div>
+                            <div class="flex gap-2 items-center">
+                                <span class="drag-handle text-slate-600 cursor-grab">☰</span>
+                                <div class="text-sm font-semibold text-slate-200">${exObj.name}</div>
+                            </div>
                             <button onclick="removeExerciseFromPlan(${idx})" class="text-slate-500 hover:text-red-400 text-2xl leading-none">&times;</button>
                         </div>
                         <div class="flex gap-2">
@@ -1158,6 +1196,19 @@
                     container.appendChild(div);
                 });
             }
+            
+            // Activation du Drag & Drop pour le Plan
+            if(window.planSortable) window.planSortable.destroy();
+            window.planSortable = new Sortable(document.getElementById('planned-exercises-list'), {
+                animation: 150,
+                handle: '.drag-handle',
+                onEnd: async function (evt) {
+                    const item = weekPlansData[selectedPlanDateStr].splice(evt.oldIndex, 1)[0];
+                    weekPlansData[selectedPlanDateStr].splice(evt.newIndex, 0, item);
+                    await savePlanToDB(selectedPlanDateStr, weekPlansData[selectedPlanDateStr]);
+                    renderEditorList(); // Réinitialise les index
+                }
+            });
         }
 
         window.addExerciseToPlan = async () => {
