@@ -142,7 +142,7 @@
                 <!-- Éditeur de jour -->
                 <div id="day-editor" class="hidden bg-[#121212] border border-[#333] p-5 rounded-2xl relative">
                     
-                    <!-- Nom de la séance remplace la date redondante -->
+                    <!-- Nom de la séance -->
                     <div class="flex justify-between items-center mb-6 gap-3">
                         <input type="text" id="plan-session-name" onchange="saveSessionName()" placeholder="Nom de la séance..." class="flex-1 bg-transparent text-xl font-black text-white outline-none border-b border-[#333] focus:border-violet-500 transition placeholder-slate-600 pb-1">
                         <button onclick="closeDayEditor()" class="text-slate-500 font-black text-2xl hover:text-white bg-[#1c1c1e] w-8 h-8 rounded-full flex items-center justify-center pb-1 shrink-0">&times;</button>
@@ -311,6 +311,7 @@
         const db = getFirestore(app);
         const auth = getAuth(app);
         const provider = new GoogleAuthProvider();
+        
         provider.setCustomParameters({ prompt: 'select_account' });
 
         let currentUser = null;
@@ -329,10 +330,12 @@
         let currentWorkoutExercises = []; // Tableau d'objets : {name, sets, reps, weight}
         
         window.forceShowInput = {}; 
-        window.exerciseCompleted = {}; 
+        window.exerciseCompleted = {}; // Suivi manuel "Terminer l'exercice"
         window.editingLogId = null;
         
+        // Minuteur de repos
         let restTimerInterval;
+        let timerEndTime;
 
         const categorizedExercises = {
             "🦵 Legs": ["Goblet Squats", "Bulgarian Split Squats", "Leg Extension", "Leg Curl", "Deadlifts", "Banded donkey kicks", "Side-lying clamshells", "Prone leg curl machine", "Seated leg extension", "Seated hip abductor machine", "Seated hip adductor machine", "Single-leg glute bridge"],
@@ -356,7 +359,7 @@
         }
         currentWeekStartDate = getMonday(new Date());
 
-        // --- TIMER ---
+        // --- TIMER (Mise à jour avec temps absolu) ---
         window.startTimer = (seconds = 45) => {
             clearInterval(restTimerInterval);
             const timerEl = document.getElementById('rest-timer');
@@ -364,22 +367,27 @@
             timerEl.classList.remove('hidden', 'bg-red-500');
             timerEl.classList.add('bg-violet-600');
             
-            let timeLeft = seconds;
+            // Calcul de l'heure de fin exacte (indépendante du background)
+            timerEndTime = Date.now() + seconds * 1000;
+
             const updateUI = () => {
+                const now = Date.now();
+                const timeLeft = Math.round((timerEndTime - now) / 1000);
+
                 if (timeLeft <= 0) {
                     textEl.innerText = "00:00";
                     timerEl.classList.remove('bg-violet-600');
                     timerEl.classList.add('bg-red-500');
                     clearInterval(restTimerInterval);
                 } else {
-                    textEl.innerText = `00:${timeLeft.toString().padStart(2, '0')}`;
+                    const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+                    const s = (timeLeft % 60).toString().padStart(2, '0');
+                    textEl.innerText = `${m}:${s}`;
                 }
             };
-            updateUI();
-            restTimerInterval = setInterval(() => {
-                timeLeft--;
-                updateUI();
-            }, 1000);
+            
+            updateUI(); // Exécution immédiate
+            restTimerInterval = setInterval(updateUI, 1000);
         };
 
         window.closeTimer = () => {
@@ -655,14 +663,6 @@
                 await setDoc(doc(db, `users/${currentUser.uid}/workoutNotes`, dateStr), {
                     note: note, ts: serverTimestamp()
                 }, {merge: true});
-                
-                const btn = document.querySelector('button[onclick="saveWorkoutNote()"]');
-                btn.innerText = "✅ Enregistré !";
-                btn.classList.add('bg-emerald-600', 'text-white', 'border-emerald-500');
-                setTimeout(() => {
-                    btn.innerText = "Enregistrer la note";
-                    btn.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-500');
-                }, 2000);
             } catch (e) { console.error(e); }
         };
 
@@ -951,7 +951,6 @@
                 container.appendChild(card);
             });
             
-            // Activation du Drag & Drop pour Séance
             if(window.workoutSortable) window.workoutSortable.destroy();
             window.workoutSortable = new Sortable(document.getElementById('workout-exercises-container'), {
                 animation: 150,
@@ -985,6 +984,11 @@
             }
 
             try {
+                // Évaluation du nombre de logs AVANT l'enregistrement pour déterminer si c'est la fin du set
+                const planEx = currentWorkoutExercises.find(e => (typeof e === 'string' ? e : e.name) === exName);
+                const targetSets = planEx && planEx.sets ? parseInt(planEx.sets) : 3;
+                const todayLogsBefore = allLogs.filter(l => l.exercise === exName && l.ts && new Date(l.ts.toDate()).toDateString() === currentWorkoutDate.toDateString());
+                
                 window.forceShowInput[exName] = false;
                 
                 let tsDate = new Date();
@@ -995,11 +999,8 @@
                     exercise: exName, weight, reps, ts: Timestamp.fromDate(tsDate)
                 });
                 
-                const planEx = currentWorkoutExercises.find(e => e.name === exName);
-                const targetSets = (planEx && planEx.sets) ? parseInt(planEx.sets) : 3;
-                const todayLogs = allLogs.filter(l => l.exercise === exName && l.ts && new Date(l.ts.toDate()).toDateString() === currentWorkoutDate.toDateString());
-                
-                if (todayLogs.length + 1 < targetSets && !window.exerciseCompleted[exName]) {
+                // Si la série qui vient d'être enregistrée n'est pas la dernière, on lance le minuteur
+                if (todayLogsBefore.length + 1 < targetSets && !window.exerciseCompleted[exName]) {
                     window.startTimer(45);
                 }
                 
@@ -1197,7 +1198,6 @@
                 });
             }
             
-            // Activation du Drag & Drop pour le Plan
             if(window.planSortable) window.planSortable.destroy();
             window.planSortable = new Sortable(document.getElementById('planned-exercises-list'), {
                 animation: 150,
@@ -1206,7 +1206,7 @@
                     const item = weekPlansData[selectedPlanDateStr].splice(evt.oldIndex, 1)[0];
                     weekPlansData[selectedPlanDateStr].splice(evt.newIndex, 0, item);
                     await savePlanToDB(selectedPlanDateStr, weekPlansData[selectedPlanDateStr]);
-                    renderEditorList(); // Réinitialise les index
+                    renderEditorList(); 
                 }
             });
         }
