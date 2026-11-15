@@ -6,12 +6,10 @@
     <title>XMAS '26 Fitness</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
-    <!-- Librairie légère pour le Drag & Drop sur mobile -->
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Inter', sans-serif; background-color: #121212; color: #ffffff; }
-        
+        body { font-family: 'Inter', sans-serif; background-color: #121212; color: #ffffff; overscroll-behavior-y: none; }
         .scrollbar-hide::-webkit-scrollbar { display: none; }
         .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
         
@@ -68,7 +66,6 @@
         <!-- TAB 1: WORKOUT -->
         <div id="view-workout">
             
-            <!-- Navigation par Date & Titre de Séance modifiable -->
             <div class="mb-6 flex flex-col items-center bg-[#1c1c1e] p-4 rounded-2xl shadow-lg border border-[#333]">
                 <div class="flex items-center justify-between w-full">
                     <button onclick="changeWorkoutDate(-1)" class="bg-[#2c2c2e] w-10 h-10 rounded-full flex items-center justify-center font-bold text-slate-300 hover:text-white transition shrink-0">&larr;</button>
@@ -78,7 +75,6 @@
                     </div>
                     <button onclick="changeWorkoutDate(1)" class="bg-[#2c2c2e] w-10 h-10 rounded-full flex items-center justify-center font-bold text-slate-300 hover:text-white transition shrink-0">&rarr;</button>
                 </div>
-                <!-- Bouton Revenir à Aujourd'hui -->
                 <button id="return-today-btn" onclick="resetToToday()" class="hidden mt-3 bg-violet-600/20 text-violet-400 border border-violet-500/30 px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider hover:bg-violet-600 hover:text-white transition">
                     📅 Revenir à Aujourd'hui
                 </button>
@@ -90,35 +86,23 @@
                 </div>
             </div>
 
-            <!-- Liste des exercices (Drag & Drop) -->
             <div id="workout-exercises-container" class="space-y-4"></div>
             
-            <!-- Bloc Ajout d'Exercice -->
+            <!-- Faux menu déroulant pour ouvrir la recherche -->
             <div class="mt-6 bg-[#1c1c1e] border border-[#333] p-4 rounded-2xl shadow-lg">
                 <p class="text-[10px] font-bold text-slate-400 mb-3 uppercase tracking-widest pl-1">Ajouter à cette séance</p>
-                <div class="flex space-x-2 mb-4">
-                    <select id="today-add-ex-select" class="flex-1 bg-[#121212] border border-[#333] text-white rounded-xl p-3 font-semibold outline-none text-sm focus:border-violet-500"></select>
-                    <button onclick="addExerciseToWorkout()" class="bg-violet-600 text-white px-5 rounded-xl font-black text-lg shadow-lg hover:bg-violet-500 transition">+</button>
-                </div>
-                
-                <!-- Création d'exercice custom -->
-                <div class="border-t border-[#333] pt-4 mt-2">
-                    <label class="block text-[10px] font-bold text-slate-500 mb-2 uppercase tracking-wider">Créer un nouvel exercice :</label>
-                    <div class="flex space-x-2">
-                        <input type="text" id="new-ex-name-workout" placeholder="Nom de l'exercice..." class="flex-1 bg-[#121212] border border-[#333] text-white rounded-xl p-2.5 text-sm font-bold outline-none focus:border-violet-500">
-                        <button onclick="createNewExercise('workout')" class="bg-[#2c2c2e] text-white px-4 rounded-xl font-bold text-xs uppercase tracking-wider shadow-md hover:bg-violet-600 transition">Créer</button>
-                    </div>
-                </div>
+                <button onclick="openExerciseSearch('workout')" class="w-full bg-[#121212] border border-[#333] text-slate-300 hover:text-white rounded-xl p-3.5 font-semibold text-sm text-left flex justify-between items-center transition shadow-inner">
+                    <span>Sélectionner ou chercher un exercice...</span>
+                    <span class="text-xs text-violet-500">▼</span>
+                </button>
             </div>
 
-            <!-- Bloc Notes de Séance -->
             <div class="mt-6 bg-[#1c1c1e] border border-[#333] p-5 rounded-2xl shadow-lg">
                 <p class="text-[10px] font-bold text-slate-400 mb-3 uppercase tracking-widest pl-1">📝 Notes de la séance</p>
                 <textarea id="workout-notes" class="w-full bg-[#121212] border border-[#333] rounded-xl p-4 text-white text-sm font-medium focus:border-violet-500 outline-none mb-3" rows="3" placeholder="Douleurs, sensations, adaptations..."></textarea>
                 <button onclick="saveWorkoutNote()" class="bg-[#2c2c2e] hover:bg-violet-600 text-violet-400 hover:text-white px-4 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition w-full border border-[#444] hover:border-violet-500">Enregistrer la note</button>
             </div>
 
-            <!-- Validation de Séance -->
             <button id="btn-complete-workout" onclick="toggleWorkoutCompletion()" class="hidden"></button>
         </div>
 
@@ -132,17 +116,14 @@
                     <button onclick="changeWeek(1)" class="bg-[#2c2c2e] w-10 h-10 rounded-full flex items-center justify-center font-bold text-slate-300 hover:text-white transition">&rarr;</button>
                 </div>
 
-                <!-- Grille des 7 Jours -->
                 <div id="week-grid" class="grid grid-cols-7 gap-1 sm:gap-2 mb-6"></div>
 
                 <button onclick="importPartnerWorkout()" class="w-full bg-[#2c2c2e] hover:bg-emerald-600 text-emerald-400 hover:text-white px-4 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition border border-emerald-900/50 hover:border-emerald-500 mb-6 flex justify-center items-center gap-2 shadow-lg">
                     📥 Vérifier les partages reçus
                 </button>
 
-                <!-- Éditeur de jour -->
                 <div id="day-editor" class="hidden bg-[#121212] border border-[#333] p-5 rounded-2xl relative">
                     
-                    <!-- Nom de la séance -->
                     <div class="flex justify-between items-center mb-6 gap-3">
                         <input type="text" id="plan-session-name" onchange="saveSessionName()" placeholder="Nom de la séance..." class="flex-1 bg-transparent text-xl font-black text-white outline-none border-b border-[#333] focus:border-violet-500 transition placeholder-slate-600 pb-1">
                         <button onclick="closeDayEditor()" class="text-slate-500 font-black text-2xl hover:text-white bg-[#1c1c1e] w-8 h-8 rounded-full flex items-center justify-center pb-1 shrink-0">&times;</button>
@@ -152,21 +133,15 @@
                         <div id="planned-exercises-list" class="space-y-3 mb-2 min-h-[40px]"></div>
                     </div>
 
-                    <div class="flex space-x-2 mb-4">
-                        <select id="add-ex-select" class="flex-1 bg-[#1c1c1e] border border-[#333] text-white rounded-xl p-3 font-semibold outline-none text-sm focus:border-violet-500"></select>
-                        <button onclick="addExerciseToPlan()" class="bg-violet-600 text-white px-5 rounded-xl font-black text-lg shadow-lg hover:bg-violet-500 transition">+</button>
+                    <!-- Faux menu déroulant pour la recherche Plan -->
+                    <div class="mb-6">
+                        <button onclick="openExerciseSearch('plan')" class="w-full bg-[#1c1c1e] border border-[#333] text-slate-300 hover:text-white rounded-xl p-3.5 font-semibold text-sm text-left flex justify-between items-center transition shadow-inner">
+                            <span>Ajouter un exercice au plan...</span>
+                            <span class="text-xs text-violet-500">▼</span>
+                        </button>
                     </div>
                     
-                    <!-- Création d'exercice custom -->
-                    <div class="border-b border-[#333] pb-6 mb-6">
-                        <label class="block text-[10px] font-bold text-slate-500 mb-2 uppercase tracking-wider">Créer un nouvel exercice :</label>
-                        <div class="flex space-x-2">
-                            <input type="text" id="new-ex-name-plan" placeholder="Nom de l'exercice..." class="flex-1 bg-[#1c1c1e] border border-[#333] text-white rounded-xl p-2.5 text-sm font-bold outline-none focus:border-violet-500">
-                            <button onclick="createNewExercise('plan')" class="bg-[#2c2c2e] text-white px-4 rounded-xl font-bold text-xs uppercase tracking-wider shadow-md hover:bg-violet-600 transition">Créer</button>
-                        </div>
-                    </div>
-
-                    <div class="space-y-5">
+                    <div class="space-y-5 border-t border-[#333] pt-5">
                         <div>
                             <label class="block text-[10px] font-bold text-slate-400 mb-2 uppercase tracking-wider">Décaler cette séance au :</label>
                             <div class="flex space-x-2">
@@ -201,7 +176,13 @@
         <div id="view-progress" class="hidden">
             <div class="bg-[#1c1c1e] p-6 rounded-[2rem] shadow-lg mb-6">
                 <h2 class="text-lg font-black text-white mb-6">Analyse de progression</h2>
-                <select id="chart-exercise-select" onchange="renderChart()" class="w-full bg-[#121212] border border-[#333] text-white rounded-xl p-4 mb-8 font-semibold outline-none focus:border-violet-500"></select>
+                
+                <!-- Faux menu déroulant Graphique -->
+                <button onclick="openExerciseSearch('chart')" class="w-full bg-[#121212] border border-[#333] text-violet-300 hover:text-white rounded-xl p-4 font-bold text-left flex items-center justify-between transition mb-8 shadow-inner focus:border-violet-500">
+                    <span id="chart-ex-label">Choisir un exercice à analyser...</span>
+                    <span class="text-xs">▼</span>
+                </button>
+
                 <div style="height: 300px; width: 100%; position: relative;"><canvas id="progression-chart"></canvas></div>
             </div>
 
@@ -249,6 +230,45 @@
 
     </div>
 
+    <!-- NOUVEAU: Bottom Sheet "Tiroir" de Recherche d'Exercices -->
+    <div id="exercise-search-modal" class="hidden fixed inset-0 z-[200] flex flex-col justify-end">
+        <!-- Zone cliquable pour fermer -->
+        <div class="absolute inset-0 bg-black/70 backdrop-blur-sm transition-opacity" onclick="closeExerciseSearch()"></div>
+        
+        <!-- Contenu du Tiroir -->
+        <div class="relative bg-[#1c1c1e] w-full h-[85vh] rounded-t-3xl flex flex-col shadow-[0_-10px_40px_rgba(0,0,0,0.5)] pb-safe transform transition-transform duration-300">
+            <!-- Poignée décorative -->
+            <div class="w-12 h-1.5 bg-[#333] rounded-full mx-auto mt-4 mb-2"></div>
+            
+            <div class="px-6 pb-4">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-white font-black text-xl">Catalogue d'exercices</h3>
+                    <button onclick="closeExerciseSearch()" class="text-slate-500 hover:text-white text-3xl font-black leading-none">&times;</button>
+                </div>
+                
+                <!-- Barre de recherche toujours visible -->
+                <div class="relative">
+                    <span class="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400 text-lg">🔍</span>
+                    <input type="text" id="ex-search-input" onkeyup="filterExercises()" placeholder="Rechercher (ex: Squat)..." class="w-full bg-[#121212] border border-[#333] text-white rounded-2xl py-4 pl-12 pr-4 font-bold outline-none focus:border-violet-500 text-base shadow-inner" autocomplete="off">
+                </div>
+            </div>
+            
+            <!-- Liste Scrollable (Catalogue Complet) -->
+            <div id="ex-search-list" class="flex-1 overflow-y-auto px-6 pb-6 space-y-2">
+                <!-- Généré en JS -->
+            </div>
+
+            <!-- Bloc Création (Fixé en bas du tiroir) -->
+            <div class="bg-[#121212] border-t border-[#333] p-6 pb-8">
+                <label class="block text-[10px] font-bold text-slate-500 mb-2 uppercase tracking-wider">Introuvable ? Créer un exercice :</label>
+                <div class="flex space-x-2">
+                    <input type="text" id="new-ex-name-search" placeholder="Nom de ton exo sur-mesure..." class="flex-1 bg-[#1c1c1e] border border-[#333] text-white rounded-xl p-3 text-sm font-bold outline-none focus:border-violet-500">
+                    <button onclick="createNewExerciseFromSearch()" class="bg-violet-600 text-white px-5 rounded-xl font-bold text-xs uppercase tracking-wider shadow-md hover:bg-violet-500 transition">Créer & Ajouter</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal: Dernière Séance -->
     <div id="last-session-modal" class="hidden fixed inset-0 bg-black/80 z-[100] flex items-center justify-center p-4">
         <div class="bg-[#1c1c1e] border border-[#333] rounded-2xl w-full max-w-sm p-6 relative shadow-2xl">
@@ -262,9 +282,7 @@
                     <div>Reps</div>
                     <div>Poids</div>
                 </div>
-                <div id="modal-ls-content" class="space-y-2">
-                    <!-- Généré en JS -->
-                </div>
+                <div id="modal-ls-content" class="space-y-2"></div>
             </div>
         </div>
     </div>
@@ -311,7 +329,6 @@
         const db = getFirestore(app);
         const auth = getAuth(app);
         const provider = new GoogleAuthProvider();
-        
         provider.setCustomParameters({ prompt: 'select_account' });
 
         let currentUser = null;
@@ -324,18 +341,19 @@
         let weekPlansData = {}; 
         let weekCompletedData = {}; 
         let selectedPlanDateStr = null; 
-        let chartInstance = null;
         
         let currentWorkoutDate = new Date();
-        let currentWorkoutExercises = []; // Tableau d'objets : {name, sets, reps, weight}
+        let currentWorkoutExercises = []; 
+        let currentChartExercise = null;
+        let currentSearchTarget = null; // 'workout', 'plan', or 'chart'
         
         window.forceShowInput = {}; 
-        window.exerciseCompleted = {}; // Suivi manuel "Terminer l'exercice"
+        window.exerciseCompleted = {}; 
         window.editingLogId = null;
         
-        // Minuteur de repos
         let restTimerInterval;
         let timerEndTime;
+        let chartInstance = null;
 
         const categorizedExercises = {
             "🦵 Legs": ["Goblet Squats", "Bulgarian Split Squats", "Leg Extension", "Leg Curl", "Deadlifts", "Banded donkey kicks", "Side-lying clamshells", "Prone leg curl machine", "Seated leg extension", "Seated hip abductor machine", "Seated hip adductor machine", "Single-leg glute bridge"],
@@ -359,7 +377,7 @@
         }
         currentWeekStartDate = getMonday(new Date());
 
-        // --- TIMER (Mise à jour avec temps absolu) ---
+        // --- TIMER ---
         window.startTimer = (seconds = 45) => {
             clearInterval(restTimerInterval);
             const timerEl = document.getElementById('rest-timer');
@@ -367,7 +385,6 @@
             timerEl.classList.remove('hidden', 'bg-red-500');
             timerEl.classList.add('bg-violet-600');
             
-            // Calcul de l'heure de fin exacte (indépendante du background)
             timerEndTime = Date.now() + seconds * 1000;
 
             const updateUI = () => {
@@ -385,8 +402,7 @@
                     textEl.innerText = `${m}:${s}`;
                 }
             };
-            
-            updateUI(); // Exécution immédiate
+            updateUI(); 
             restTimerInterval = setInterval(updateUI, 1000);
         };
 
@@ -439,7 +455,7 @@
             document.getElementById(`view-${tab}`).classList.remove('hidden');
             document.getElementById(`tab-${tab}`).classList.add('active');
             if(tab === 'progress') {
-                renderChart();
+                if(currentChartExercise) renderChartForEx(currentChartExercise);
                 renderWorkoutHistory();
             }
             if(tab === 'plan') loadWeekView();
@@ -450,7 +466,6 @@
             onSnapshot(collection(db, `users/${currentUser.uid}/customExercises`), (snap) => {
                 customExercises = [];
                 snap.forEach(doc => customExercises.push(doc.data().name));
-                updateExerciseDropdowns();
             });
 
             onSnapshot(collection(db, `users/${currentUser.uid}/workoutNotes`), (snap) => {
@@ -499,63 +514,118 @@
             loadWorkoutForDate();
         }
 
-        window.createNewExercise = async (source) => {
-            const inputId = source === 'workout' ? 'new-ex-name-workout' : 'new-ex-name-plan';
-            const name = document.getElementById(inputId).value.trim();
+        // --- GESTION RECHERCHE D'EXERCICES (TIROIR BOTTOM SHEET) ---
+        window.openExerciseSearch = (target) => {
+            currentSearchTarget = target;
+            const modal = document.getElementById('exercise-search-modal');
+            modal.classList.remove('hidden');
+            
+            // Animation d'entrée douce
+            const content = modal.querySelector('.relative.bg-\\[\\#1c1c1e\\]');
+            content.style.transform = 'translateY(100%)';
+            setTimeout(() => {
+                content.style.transform = 'translateY(0)';
+            }, 10);
+
+            document.getElementById('ex-search-input').value = '';
+            renderExerciseSearchList('');
+        };
+
+        window.closeExerciseSearch = () => {
+            const modal = document.getElementById('exercise-search-modal');
+            const content = modal.querySelector('.relative.bg-\\[\\#1c1c1e\\]');
+            content.style.transform = 'translateY(100%)';
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300); // Temps de l'animation CSS
+        };
+
+        window.filterExercises = () => {
+            const term = document.getElementById('ex-search-input').value.toLowerCase();
+            renderExerciseSearchList(term);
+        };
+
+        window.renderExerciseSearchList = (term) => {
+            const container = document.getElementById('ex-search-list');
+            container.innerHTML = '';
+            
+            let allEx = [];
+            customExercises.forEach(ex => allEx.push({name: ex, category: "🛠️ Custom"}));
+            for (const [category, exercises] of Object.entries(categorizedExercises)) {
+                exercises.forEach(ex => allEx.push({name: ex, category: category}));
+            }
+            
+            const uniqueExMap = new Map();
+            allEx.forEach(item => {
+                if(!uniqueExMap.has(item.name)) uniqueExMap.set(item.name, item.category);
+            });
+            
+            let sortedEx = Array.from(uniqueExMap, ([name, category]) => ({name, category}));
+            sortedEx.sort((a,b) => a.name.localeCompare(b.name));
+
+            if (term) {
+                sortedEx = sortedEx.filter(item => item.name.toLowerCase().includes(term));
+            }
+
+            if(sortedEx.length === 0) {
+                container.innerHTML = `<div class="text-center p-6 text-slate-500 font-bold">Aucun exercice trouvé.</div>`;
+                return;
+            }
+
+            let html = '';
+            let currentCat = '';
+            
+            sortedEx.forEach(item => {
+                if(!term && item.category !== currentCat) {
+                    html += `<div class="text-[11px] font-black text-violet-400 mt-4 mb-2 uppercase tracking-widest pl-1">${item.category}</div>`;
+                    currentCat = item.category;
+                }
+                html += `
+                    <button onclick="selectExercise('${item.name.replace(/'/g, "\\'")}')" class="w-full text-left bg-[#121212] p-4 rounded-xl border border-[#333] hover:border-violet-500 transition mb-2 shadow-sm">
+                        <div class="text-white font-bold text-[15px]">${item.name}</div>
+                    </button>
+                `;
+            });
+            container.innerHTML = html;
+        };
+
+        window.selectExercise = async (exName) => {
+            closeExerciseSearch();
+            if (currentSearchTarget === 'workout') {
+                if(!currentWorkoutExercises.find(e => (typeof e === 'string' ? e : e.name) === exName)) {
+                    currentWorkoutExercises.push({name: exName, sets: "", reps: "", weight: ""});
+                    const dateStr = getLocalDateStr(currentWorkoutDate);
+                    await setDoc(doc(db, `users/${currentUser.uid}/plannedWorkouts`, dateStr), {
+                        exercises: currentWorkoutExercises
+                    }, { merge: true });
+                    loadWorkoutForDate();
+                }
+            } else if (currentSearchTarget === 'plan') {
+                if(!weekPlansData[selectedPlanDateStr]) weekPlansData[selectedPlanDateStr] = [];
+                weekPlansData[selectedPlanDateStr].push({name: exName, sets: "", reps: "", weight: ""});
+                await savePlanToDB(selectedPlanDateStr, weekPlansData[selectedPlanDateStr]);
+                renderEditorList();
+                loadWeekView(); 
+            } else if (currentSearchTarget === 'chart') {
+                currentChartExercise = exName;
+                document.getElementById('chart-ex-label').innerText = exName;
+                document.getElementById('chart-ex-btn').classList.add('border-violet-500', 'text-violet-400');
+                renderChartForEx(exName);
+            }
+        };
+
+        window.createNewExerciseFromSearch = async () => {
+            const name = document.getElementById('new-ex-name-search').value.trim();
             if(!name) return;
             try {
                 await addDoc(collection(db, `users/${currentUser.uid}/customExercises`), { name });
-                document.getElementById(inputId).value = '';
+                document.getElementById('new-ex-name-search').value = '';
+                customExercises.push(name);
+                selectExercise(name);
             } catch (e) { console.error(e); }
         };
 
-        function updateExerciseDropdowns() {
-            const planSelect = document.getElementById('add-ex-select');
-            const chartSelect = document.getElementById('chart-exercise-select');
-            const todaySelect = document.getElementById('today-add-ex-select');
-            
-            const currentPlanVal = planSelect?.value;
-            const currentChartVal = chartSelect?.value;
-            const currentTodayVal = todaySelect?.value;
-
-            if(planSelect) planSelect.innerHTML = ''; 
-            if(chartSelect) chartSelect.innerHTML = '';
-            if(todaySelect) todaySelect.innerHTML = '';
-            
-            for (const [category, exercises] of Object.entries(categorizedExercises)) {
-                let group1 = document.createElement('optgroup'); group1.label = category;
-                let group2 = document.createElement('optgroup'); group2.label = category;
-                let group3 = document.createElement('optgroup'); group3.label = category;
-                let uniqueEx = [...new Set(exercises)].sort();
-                uniqueEx.forEach(ex => {
-                    group1.appendChild(new Option(ex, ex));
-                    group2.appendChild(new Option(ex, ex));
-                    group3.appendChild(new Option(ex, ex));
-                });
-                if(planSelect) planSelect.appendChild(group1);
-                if(chartSelect) chartSelect.appendChild(group2);
-                if(todaySelect) todaySelect.appendChild(group3);
-            }
-
-            if(customExercises.length > 0) {
-                let groupCustom1 = document.createElement('optgroup'); groupCustom1.label = "🛠️ Custom";
-                let groupCustom2 = document.createElement('optgroup'); groupCustom2.label = "🛠️ Custom";
-                let groupCustom3 = document.createElement('optgroup'); groupCustom3.label = "🛠️ Custom";
-                customExercises.sort().forEach(ex => {
-                    groupCustom1.appendChild(new Option(ex, ex));
-                    groupCustom2.appendChild(new Option(ex, ex));
-                    groupCustom3.appendChild(new Option(ex, ex));
-                });
-                if(planSelect) planSelect.appendChild(groupCustom1);
-                if(chartSelect) chartSelect.appendChild(groupCustom2);
-                if(todaySelect) todaySelect.appendChild(groupCustom3);
-            }
-
-            if(currentPlanVal && planSelect) planSelect.value = currentPlanVal;
-            if(currentChartVal && chartSelect) chartSelect.value = currentChartVal;
-            if(currentTodayVal && todaySelect) todaySelect.value = currentTodayVal;
-        }
-
+        // --- NAVIGATION WORKOUT ---
         window.resetToToday = () => {
             currentWorkoutDate = new Date();
             window.editingLogId = null; 
@@ -663,26 +733,21 @@
                 await setDoc(doc(db, `users/${currentUser.uid}/workoutNotes`, dateStr), {
                     note: note, ts: serverTimestamp()
                 }, {merge: true});
+                
+                const btn = document.querySelector('button[onclick="saveWorkoutNote()"]');
+                btn.innerText = "✅ Enregistré !";
+                btn.classList.add('bg-emerald-600', 'text-white', 'border-emerald-500');
+                setTimeout(() => {
+                    btn.innerText = "Enregistrer la note";
+                    btn.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-500');
+                }, 2000);
             } catch (e) { console.error(e); }
-        };
-
-        window.addExerciseToWorkout = async () => {
-            const exName = document.getElementById('today-add-ex-select').value;
-            if(!exName) return;
-            if(!currentWorkoutExercises.find(e => e.name === exName)) {
-                currentWorkoutExercises.push({name: exName, sets: "", reps: "", weight: ""});
-                const dateStr = getLocalDateStr(currentWorkoutDate);
-                await setDoc(doc(db, `users/${currentUser.uid}/plannedWorkouts`, dateStr), {
-                    exercises: currentWorkoutExercises
-                }, { merge: true });
-                loadWorkoutForDate();
-            }
         };
 
         window.removeExerciseFromWorkout = async (exName) => {
             if(!confirm(`Retirer ${exName} de cette séance ?\n(Cela supprimera aussi les séries enregistrées pour cet exo à cette date)`)) return;
             
-            currentWorkoutExercises = currentWorkoutExercises.filter(e => e.name !== exName);
+            currentWorkoutExercises = currentWorkoutExercises.filter(e => (typeof e === 'string' ? e : e.name) !== exName);
             const dateStr = getLocalDateStr(currentWorkoutDate);
             await setDoc(doc(db, `users/${currentUser.uid}/plannedWorkouts`, dateStr), {
                 exercises: currentWorkoutExercises
@@ -792,7 +857,9 @@
             let loggedExNames = [...new Set(targetLogs.map(l => l.exercise))];
             
             loggedExNames.forEach(exName => {
-                if(!exercisesToShow.find(e => e.name === exName)) exercisesToShow.push({name: exName, sets: "", reps: "", weight: ""});
+                if(!exercisesToShow.find(e => (typeof e === 'string' ? e : e.name) === exName)) {
+                    exercisesToShow.push({name: exName, sets: "", reps: "", weight: ""});
+                }
             });
 
             if(exercisesToShow.length === 0) {
@@ -984,7 +1051,6 @@
             }
 
             try {
-                // Évaluation du nombre de logs AVANT l'enregistrement pour déterminer si c'est la fin du set
                 const planEx = currentWorkoutExercises.find(e => (typeof e === 'string' ? e : e.name) === exName);
                 const targetSets = planEx && planEx.sets ? parseInt(planEx.sets) : 3;
                 const todayLogsBefore = allLogs.filter(l => l.exercise === exName && l.ts && new Date(l.ts.toDate()).toDateString() === currentWorkoutDate.toDateString());
@@ -999,7 +1065,6 @@
                     exercise: exName, weight, reps, ts: Timestamp.fromDate(tsDate)
                 });
                 
-                // Si la série qui vient d'être enregistrée n'est pas la dernière, on lance le minuteur
                 if (todayLogsBefore.length + 1 < targetSets && !window.exerciseCompleted[exName]) {
                     window.startTimer(45);
                 }
@@ -1401,12 +1466,19 @@
             });
         }
 
+        window.renderChartForEx = (exName) => {
+            currentChartExercise = exName;
+            document.getElementById('chart-ex-label').innerText = exName;
+            document.getElementById('chart-ex-btn').classList.add('border-violet-500', 'text-violet-400');
+            renderChart();
+        };
+
         window.renderChart = () => {
             const ctx = document.getElementById('progression-chart').getContext('2d');
-            const selectedEx = document.getElementById('chart-exercise-select').value;
-            if(!selectedEx) return;
             
-            const exLogs = allLogs.filter(l => l.exercise === selectedEx && l.ts);
+            if(!currentChartExercise) return;
+            
+            const exLogs = allLogs.filter(l => l.exercise === currentChartExercise && l.ts);
             
             const maxPerDay = {};
             exLogs.forEach(log => {
