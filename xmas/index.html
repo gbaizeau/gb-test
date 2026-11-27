@@ -22,7 +22,7 @@
         
         .nav-item.active { color: #8b5cf6; position: relative; }
         .nav-item.active::after {
-            content: ''; position: absolute; bottom: -10px; left: 50%;
+            content: ''; position: absolute; bottom: -6px; left: 50%;
             transform: translateX(-50%); width: 4px; height: 4px;
             background-color: #8b5cf6; border-radius: 50%;
         }
@@ -88,7 +88,6 @@
 
             <div id="workout-exercises-container" class="space-y-4"></div>
             
-            <!-- Faux menu déroulant pour ouvrir la recherche -->
             <div class="mt-6 bg-[#1c1c1e] border border-[#333] p-4 rounded-2xl shadow-lg">
                 <p class="text-[10px] font-bold text-slate-400 mb-3 uppercase tracking-widest pl-1">Ajouter à cette séance</p>
                 <button onclick="openExerciseSearch('workout')" class="w-full bg-[#121212] border border-[#333] text-slate-300 hover:text-white rounded-xl p-3.5 font-semibold text-sm text-left flex justify-between items-center transition shadow-inner">
@@ -133,7 +132,6 @@
                         <div id="planned-exercises-list" class="space-y-3 mb-2 min-h-[40px]"></div>
                     </div>
 
-                    <!-- Faux menu déroulant pour la recherche Plan -->
                     <div class="mb-6">
                         <button onclick="openExerciseSearch('plan')" class="w-full bg-[#1c1c1e] border border-[#333] text-slate-300 hover:text-white rounded-xl p-3.5 font-semibold text-sm text-left flex justify-between items-center transition shadow-inner">
                             <span>Ajouter un exercice au plan...</span>
@@ -177,8 +175,7 @@
             <div class="bg-[#1c1c1e] p-6 rounded-[2rem] shadow-lg mb-6">
                 <h2 class="text-lg font-black text-white mb-6">Analyse de progression</h2>
                 
-                <!-- Faux menu déroulant Graphique -->
-                <button onclick="openExerciseSearch('chart')" class="w-full bg-[#121212] border border-[#333] text-violet-300 hover:text-white rounded-xl p-4 font-bold text-left flex items-center justify-between transition mb-8 shadow-inner focus:border-violet-500">
+                <button id="chart-ex-btn" onclick="openExerciseSearch('chart')" class="w-full bg-[#121212] border border-[#333] text-violet-300 hover:text-white rounded-xl p-4 font-bold text-left flex items-center justify-between transition mb-8 shadow-inner focus:border-violet-500">
                     <span id="chart-ex-label">Choisir un exercice à analyser...</span>
                     <span class="text-xs">▼</span>
                 </button>
@@ -192,7 +189,45 @@
             </div>
         </div>
 
-        <!-- TAB 4: REHAB (Mimi Only) -->
+        <!-- TAB 4: WEIGHT TRACKER (NEW) -->
+        <div id="view-weight" class="hidden space-y-6">
+            <!-- Saisie rapide du poids -->
+            <div class="bg-[#1c1c1e] p-6 rounded-[2rem] shadow-lg">
+                <div class="flex justify-between items-center mb-5">
+                    <h2 class="text-lg font-black text-white flex items-center gap-2">⚖️ Poids du jour</h2>
+                    <span id="weight-date-display" class="text-xs font-bold text-violet-400 bg-violet-900/30 px-2.5 py-1 rounded-md capitalize"></span>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <div class="relative flex-1">
+                        <input type="number" step="0.1" inputmode="decimal" id="body-weight-input" placeholder="0.0" class="w-full bg-[#121212] border border-[#333] text-white text-3xl font-black text-center rounded-2xl py-4 pr-10 pl-4 outline-none focus:border-violet-500 transition">
+                        <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 font-bold text-sm">kg</span>
+                    </div>
+                    <button id="btn-save-weight" onclick="saveBodyWeight()" class="bg-violet-600 hover:bg-violet-500 text-white px-6 py-5 rounded-2xl font-black uppercase tracking-wider text-sm transition shadow-lg shadow-violet-900/40 shrink-0">
+                        Save
+                    </button>
+                </div>
+            </div>
+
+            <!-- Graphique d'évolution -->
+            <div class="bg-[#1c1c1e] p-6 rounded-[2rem] shadow-lg">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-lg font-black text-white">Évolution</h2>
+                    <span id="weight-variation-badge" class="hidden text-xs font-bold px-2.5 py-1 rounded-full"></span>
+                </div>
+                <div style="height: 280px; width: 100%; position: relative;">
+                    <canvas id="weight-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- Historique récent -->
+            <div class="bg-[#1c1c1e] p-6 rounded-[2rem] shadow-lg">
+                <h3 class="text-sm font-black text-slate-400 uppercase tracking-widest mb-4">Dernières pesées</h3>
+                <div id="weight-history-list" class="space-y-2.5"></div>
+            </div>
+        </div>
+
+        <!-- TAB 5: REHAB (Mimi Only) -->
         <div id="view-rehab" class="hidden">
             <div class="bg-[#1c1c1e] p-6 rounded-[2rem] shadow-lg">
                 <div class="flex justify-between items-center mb-6">
@@ -230,14 +265,11 @@
 
     </div>
 
-    <!-- NOUVEAU: Bottom Sheet "Tiroir" de Recherche d'Exercices -->
+    <!-- Bottom Sheet "Tiroir" de Recherche d'Exercices -->
     <div id="exercise-search-modal" class="hidden fixed inset-0 z-[200] flex flex-col justify-end">
-        <!-- Zone cliquable pour fermer -->
         <div class="absolute inset-0 bg-black/70 backdrop-blur-sm transition-opacity" onclick="closeExerciseSearch()"></div>
         
-        <!-- Contenu du Tiroir -->
         <div class="relative bg-[#1c1c1e] w-full h-[85vh] rounded-t-3xl flex flex-col shadow-[0_-10px_40px_rgba(0,0,0,0.5)] pb-safe transform transition-transform duration-300">
-            <!-- Poignée décorative -->
             <div class="w-12 h-1.5 bg-[#333] rounded-full mx-auto mt-4 mb-2"></div>
             
             <div class="px-6 pb-4">
@@ -246,19 +278,14 @@
                     <button onclick="closeExerciseSearch()" class="text-slate-500 hover:text-white text-3xl font-black leading-none">&times;</button>
                 </div>
                 
-                <!-- Barre de recherche toujours visible -->
                 <div class="relative">
                     <span class="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400 text-lg">🔍</span>
                     <input type="text" id="ex-search-input" onkeyup="filterExercises()" placeholder="Rechercher (ex: Squat)..." class="w-full bg-[#121212] border border-[#333] text-white rounded-2xl py-4 pl-12 pr-4 font-bold outline-none focus:border-violet-500 text-base shadow-inner" autocomplete="off">
                 </div>
             </div>
             
-            <!-- Liste Scrollable (Catalogue Complet) -->
-            <div id="ex-search-list" class="flex-1 overflow-y-auto px-6 pb-6 space-y-2">
-                <!-- Généré en JS -->
-            </div>
+            <div id="ex-search-list" class="flex-1 overflow-y-auto px-6 pb-6 space-y-2"></div>
 
-            <!-- Bloc Création (Fixé en bas du tiroir) -->
             <div class="bg-[#121212] border-t border-[#333] p-6 pb-8">
                 <label class="block text-[10px] font-bold text-slate-500 mb-2 uppercase tracking-wider">Introuvable ? Créer un exercice :</label>
                 <div class="flex space-x-2">
@@ -289,21 +316,25 @@
 
     <!-- Bottom Navigation Bar -->
     <nav class="fixed bottom-0 w-full bg-[#121212]/95 backdrop-blur-lg border-t border-[#222] pb-safe z-50">
-        <div class="flex justify-around items-center h-20 px-2 pb-2">
-            <button onclick="switchTab('workout')" id="tab-workout" class="nav-item active flex flex-col items-center p-2 w-20 transition text-slate-400">
-                <span class="text-2xl mb-1">🏋️</span>
+        <div class="flex justify-around items-center h-20 px-1 pb-2">
+            <button onclick="switchTab('workout')" id="tab-workout" class="nav-item active flex-1 flex flex-col items-center p-2 transition text-slate-400">
+                <span class="text-xl mb-1">🏋️</span>
                 <span class="text-[10px] font-bold uppercase tracking-wider">Séance</span>
             </button>
-            <button onclick="switchTab('plan')" id="tab-plan" class="nav-item flex flex-col items-center p-2 w-20 transition text-slate-400">
-                <span class="text-2xl mb-1">🗓️</span>
+            <button onclick="switchTab('plan')" id="tab-plan" class="nav-item flex-1 flex flex-col items-center p-2 transition text-slate-400">
+                <span class="text-xl mb-1">🗓️</span>
                 <span class="text-[10px] font-bold uppercase tracking-wider">Plan</span>
             </button>
-            <button onclick="switchTab('progress')" id="tab-progress" class="nav-item flex flex-col items-center p-2 w-20 transition text-slate-400">
-                <span class="text-2xl mb-1">📈</span>
+            <button onclick="switchTab('progress')" id="tab-progress" class="nav-item flex-1 flex flex-col items-center p-2 transition text-slate-400">
+                <span class="text-xl mb-1">📈</span>
                 <span class="text-[10px] font-bold uppercase tracking-wider">Progrès</span>
             </button>
-            <button onclick="switchTab('rehab')" id="tab-rehab" class="nav-item hidden flex flex-col items-center p-2 w-20 transition text-slate-400">
-                <span class="text-2xl mb-1">🩹</span>
+            <button onclick="switchTab('weight')" id="tab-weight" class="nav-item flex-1 flex flex-col items-center p-2 transition text-slate-400">
+                <span class="text-xl mb-1">⚖️</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider">Poids</span>
+            </button>
+            <button onclick="switchTab('rehab')" id="tab-rehab" class="nav-item hidden flex-1 flex flex-col items-center p-2 transition text-slate-400">
+                <span class="text-xl mb-1">🩹</span>
                 <span class="text-[10px] font-bold uppercase tracking-wider">Rehab</span>
             </button>
         </div>
@@ -335,6 +366,7 @@
         let isMimi = false;
         let allLogs = [];
         let allNotes = {}; 
+        let allWeightLogs = [];
         let customExercises = [];
         
         let currentWeekStartDate = new Date();
@@ -345,7 +377,7 @@
         let currentWorkoutDate = new Date();
         let currentWorkoutExercises = []; 
         let currentChartExercise = null;
-        let currentSearchTarget = null; // 'workout', 'plan', or 'chart'
+        let currentSearchTarget = null;
         
         window.forceShowInput = {}; 
         window.exerciseCompleted = {}; 
@@ -354,6 +386,7 @@
         let restTimerInterval;
         let timerEndTime;
         let chartInstance = null;
+        let weightChartInstance = null;
 
         const categorizedExercises = {
             "🦵 Legs": ["Goblet Squats", "Bulgarian Split Squats", "Leg Extension", "Leg Curl", "Deadlifts", "Banded donkey kicks", "Side-lying clamshells", "Prone leg curl machine", "Seated leg extension", "Seated hip abductor machine", "Seated hip adductor machine", "Single-leg glute bridge"],
@@ -368,7 +401,9 @@
         };
         
         const optionsDate = { weekday: 'long', month: 'long', day: 'numeric' };
-        document.getElementById('rehab-date-display').innerText = new Date().toLocaleDateString('fr-FR', optionsDate);
+        const todayFormatted = new Date().toLocaleDateString('fr-FR', optionsDate);
+        document.getElementById('rehab-date-display').innerText = todayFormatted;
+        document.getElementById('weight-date-display').innerText = todayFormatted;
 
         function getMonday(d) {
             d = new Date(d);
@@ -445,11 +480,11 @@
         });
 
         window.switchTab = (tab) => {
-            ['workout', 'plan', 'progress', 'rehab'].forEach(t => {
+            ['workout', 'plan', 'progress', 'weight', 'rehab'].forEach(t => {
                 document.getElementById(`view-${t}`).classList.add('hidden');
                 document.getElementById(`tab-${t}`).classList.remove('active');
             });
-            const titles = { 'workout': 'Séance', 'plan': 'Planning', 'progress': 'Statistiques', 'rehab': 'Rééducation' };
+            const titles = { 'workout': 'Séance', 'plan': 'Planning', 'progress': 'Statistiques', 'weight': 'Suivi Poids', 'rehab': 'Rééducation' };
             document.getElementById('header-title').innerText = titles[tab];
             
             document.getElementById(`view-${tab}`).classList.remove('hidden');
@@ -460,6 +495,7 @@
             }
             if(tab === 'plan') loadWeekView();
             if(tab === 'workout') loadWorkoutForDate();
+            if(tab === 'weight') renderWeightSection();
         };
 
         function initApp() {
@@ -481,6 +517,23 @@
                 snapshot.forEach(doc => allLogs.push({id: doc.id, ...doc.data()}));
                 if(!document.getElementById('view-workout').classList.contains('hidden')) renderWorkoutCards();
                 if(!document.getElementById('view-progress').classList.contains('hidden')) renderWorkoutHistory();
+            });
+
+            // Suivi du poids en temps réel
+            onSnapshot(collection(db, `users/${currentUser.uid}/weightLogs`), (snapshot) => {
+                allWeightLogs = [];
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    if (data.weight !== undefined) {
+                        allWeightLogs.push({ id: doc.id, date: data.date || doc.id, weight: parseFloat(data.weight) });
+                    }
+                });
+                // Trier par date croissante (YYYY-MM-DD)
+                allWeightLogs.sort((a, b) => a.date.localeCompare(b.date));
+                
+                if (!document.getElementById('view-weight').classList.contains('hidden')) {
+                    renderWeightSection();
+                }
             });
 
             const rehabQuery = query(collection(db, `users/${currentUser.uid}/rehabLogs`), orderBy('ts', 'desc'));
@@ -514,13 +567,167 @@
             loadWorkoutForDate();
         }
 
+        // --- WEIGHT TRACKER LOGIC ---
+        window.saveBodyWeight = async () => {
+            const input = document.getElementById('body-weight-input');
+            const val = parseFloat(input.value.replace(',', '.'));
+            if (isNaN(val) || val <= 0) {
+                input.classList.add('border-red-500');
+                setTimeout(() => input.classList.remove('border-red-500'), 1000);
+                return;
+            }
+
+            const todayStr = getLocalDateStr(new Date());
+            try {
+                await setDoc(doc(db, `users/${currentUser.uid}/weightLogs`, todayStr), {
+                    weight: val,
+                    date: todayStr,
+                    ts: serverTimestamp()
+                }, { merge: true });
+
+                const btn = document.getElementById('btn-save-weight');
+                btn.innerText = "✔";
+                btn.classList.remove('bg-violet-600', 'hover:bg-violet-500');
+                btn.classList.add('bg-emerald-600');
+                setTimeout(() => {
+                    btn.innerText = "Save";
+                    btn.classList.remove('bg-emerald-600');
+                    btn.classList.add('bg-violet-600', 'hover:bg-violet-500');
+                }, 1500);
+            } catch (e) { console.error(e); }
+        };
+
+        window.deleteWeightLog = async (dateId) => {
+            if (confirm("Supprimer cette pesée ?")) {
+                await deleteDoc(doc(db, `users/${currentUser.uid}/weightLogs`, dateId));
+            }
+        };
+
+        function renderWeightSection() {
+            const todayStr = getLocalDateStr(new Date());
+            const input = document.getElementById('body-weight-input');
+            const todayLog = allWeightLogs.find(l => l.date === todayStr);
+            
+            // Pré-remplir avec le poids d'aujourd'hui si déjà saisi, sinon laisser le placeholder du dernier poids connu
+            if (todayLog && document.activeElement !== input) {
+                input.value = todayLog.weight;
+            } else if (allWeightLogs.length > 0 && !input.value) {
+                input.placeholder = allWeightLogs[allWeightLogs.length - 1].weight;
+            }
+
+            // Badge de variation (comparaison entre la 1ère et la dernière pesée)
+            const badge = document.getElementById('weight-variation-badge');
+            if (allWeightLogs.length >= 2) {
+                const first = allWeightLogs[0].weight;
+                const last = allWeightLogs[allWeightLogs.length - 1].weight;
+                const diff = (last - first).toFixed(1);
+                const sign = diff > 0 ? '+' : '';
+                badge.innerText = `${sign}${diff} kg`;
+                badge.classList.remove('hidden');
+                badge.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-violet-900/40 text-violet-300 border border-violet-500/30";
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            // Historique (du plus récent au plus ancien)
+            const listEl = document.getElementById('weight-history-list');
+            listEl.innerHTML = '';
+            const reversed = [...allWeightLogs].reverse().slice(0, 15);
+            if (reversed.length === 0) {
+                listEl.innerHTML = '<p class="text-xs text-slate-500 italic">Aucune pesée enregistrée pour le moment.</p>';
+            } else {
+                reversed.forEach(item => {
+                    const parts = item.date.split('-');
+                    const dObj = new Date(parts[0], parts[1] - 1, parts[2]);
+                    const dStr = dObj.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+                    listEl.innerHTML += `
+                        <div class="flex justify-between items-center bg-[#121212] border border-[#333] px-4 py-3 rounded-xl">
+                            <span class="text-sm font-semibold text-slate-300 capitalize">${dStr}</span>
+                            <div class="flex items-center gap-4">
+                                <span class="text-base font-black text-white">${item.weight} <span class="text-xs text-slate-500 font-bold">kg</span></span>
+                                <button onclick="deleteWeightLog('${item.id}')" class="text-slate-500 hover:text-red-500 text-xl font-black leading-none">&times;</button>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            // Graphique Chart.js avec échelle Y équilibrée
+            const ctx = document.getElementById('weight-chart').getContext('2d');
+            if (weightChartInstance) weightChartInstance.destroy();
+
+            if (allWeightLogs.length === 0) return;
+
+            const labels = allWeightLogs.map(l => {
+                const parts = l.date.split('-');
+                return new Date(parts[0], parts[1] - 1, parts[2]).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+            });
+            const dataPoints = allWeightLogs.map(l => l.weight);
+
+            // Calcul intelligent de la zone de poids (min/max avec marge équilibrée de ±3kg)
+            const minVal = Math.min(...dataPoints);
+            const maxVal = Math.max(...dataPoints);
+            const yMin = Math.max(0, Math.floor(minVal - 3));
+            const yMax = Math.ceil(maxVal + 3);
+
+            Chart.defaults.color = '#94a3b8';
+            Chart.defaults.font.family = 'Inter';
+
+            weightChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Poids (kg)',
+                        data: dataPoints,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                        borderWidth: 3.5,
+                        pointRadius: 5,
+                        pointBackgroundColor: '#121212',
+                        pointBorderColor: '#10b981',
+                        pointBorderWidth: 2.5,
+                        tension: 0.35,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `${context.parsed.y} kg`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            min: yMin,
+                            max: yMax,
+                            grid: { color: '#2a2a2e' },
+                            border: { dash: [4, 4] },
+                            ticks: {
+                                stepSize: 1,
+                                callback: (value) => `${value} kg`
+                            }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#94a3b8', maxRotation: 0, autoSkip: true }
+                        }
+                    }
+                }
+            });
+        }
+
         // --- GESTION RECHERCHE D'EXERCICES (TIROIR BOTTOM SHEET) ---
         window.openExerciseSearch = (target) => {
             currentSearchTarget = target;
             const modal = document.getElementById('exercise-search-modal');
             modal.classList.remove('hidden');
             
-            // Animation d'entrée douce
             const content = modal.querySelector('.relative.bg-\\[\\#1c1c1e\\]');
             content.style.transform = 'translateY(100%)';
             setTimeout(() => {
@@ -537,7 +744,7 @@
             content.style.transform = 'translateY(100%)';
             setTimeout(() => {
                 modal.classList.add('hidden');
-            }, 300); // Temps de l'animation CSS
+            }, 300);
         };
 
         window.filterExercises = () => {
@@ -1275,17 +1482,6 @@
                 }
             });
         }
-
-        window.addExerciseToPlan = async () => {
-            const exName = document.getElementById('add-ex-select').value;
-            if(!exName || !selectedPlanDateStr) return;
-            if(!weekPlansData[selectedPlanDateStr]) weekPlansData[selectedPlanDateStr] = [];
-            
-            weekPlansData[selectedPlanDateStr].push({name: exName, sets: "", reps: "", weight: ""});
-            await savePlanToDB(selectedPlanDateStr, weekPlansData[selectedPlanDateStr]);
-            renderEditorList();
-            loadWeekView(); 
-        };
 
         window.removeExerciseFromPlan = async (idx) => {
             weekPlansData[selectedPlanDateStr].splice(idx, 1);
