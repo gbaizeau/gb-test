@@ -6,6 +6,7 @@
     <title>XMAS '26 Fitness</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
@@ -189,13 +190,16 @@
             </div>
         </div>
 
-        <!-- TAB 4: WEIGHT TRACKER (NEW) -->
+        <!-- TAB 4: WEIGHT TRACKER -->
         <div id="view-weight" class="hidden space-y-6">
-            <!-- Saisie rapide du poids -->
+            <!-- Saisie rapide du poids avec pastille date cliquable -->
             <div class="bg-[#1c1c1e] p-6 rounded-[2rem] shadow-lg">
                 <div class="flex justify-between items-center mb-5">
-                    <h2 class="text-lg font-black text-white flex items-center gap-2">⚖️ Poids du jour</h2>
-                    <span id="weight-date-display" class="text-xs font-bold text-violet-400 bg-violet-900/30 px-2.5 py-1 rounded-md capitalize"></span>
+                    <h2 class="text-lg font-black text-white flex items-center gap-2">⚖️ Poids</h2>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <span id="weight-date-display" class="text-xs font-bold text-violet-400 bg-violet-900/30 hover:bg-violet-900/50 border border-violet-500/30 px-3 py-1.5 rounded-lg capitalize transition flex items-center gap-1.5"></span>
+                        <input type="date" id="weight-date-input" onchange="onWeightDateChange()" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer">
+                    </label>
                 </div>
 
                 <div class="flex items-center gap-3">
@@ -401,9 +405,24 @@
         };
         
         const optionsDate = { weekday: 'long', month: 'long', day: 'numeric' };
-        const todayFormatted = new Date().toLocaleDateString('fr-FR', optionsDate);
-        document.getElementById('rehab-date-display').innerText = todayFormatted;
-        document.getElementById('weight-date-display').innerText = todayFormatted;
+        document.getElementById('rehab-date-display').innerText = new Date().toLocaleDateString('fr-FR', optionsDate);
+
+        let selectedWeightDateStr = getLocalDateStr(new Date());
+        document.getElementById('weight-date-input').value = selectedWeightDateStr;
+
+        function updateWeightDatePill() {
+            const todayStr = getLocalDateStr(new Date());
+            const pill = document.getElementById('weight-date-display');
+            if (selectedWeightDateStr === todayStr) {
+                pill.innerHTML = `📅 Aujourd'hui`;
+            } else {
+                const parts = selectedWeightDateStr.split('-');
+                const dObj = new Date(parts[0], parts[1] - 1, parts[2]);
+                const formatted = dObj.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+                pill.innerHTML = `📅 ${formatted}`;
+            }
+        }
+        updateWeightDatePill();
 
         function getMonday(d) {
             d = new Date(d);
@@ -519,7 +538,6 @@
                 if(!document.getElementById('view-progress').classList.contains('hidden')) renderWorkoutHistory();
             });
 
-            // Suivi du poids en temps réel
             onSnapshot(collection(db, `users/${currentUser.uid}/weightLogs`), (snapshot) => {
                 allWeightLogs = [];
                 snapshot.forEach(doc => {
@@ -528,7 +546,6 @@
                         allWeightLogs.push({ id: doc.id, date: data.date || doc.id, weight: parseFloat(data.weight) });
                     }
                 });
-                // Trier par date croissante (YYYY-MM-DD)
                 allWeightLogs.sort((a, b) => a.date.localeCompare(b.date));
                 
                 if (!document.getElementById('view-weight').classList.contains('hidden')) {
@@ -568,6 +585,17 @@
         }
 
         // --- WEIGHT TRACKER LOGIC ---
+        window.onWeightDateChange = () => {
+            const val = document.getElementById('weight-date-input').value;
+            if (!val) return;
+            selectedWeightDateStr = val;
+            updateWeightDatePill();
+
+            const input = document.getElementById('body-weight-input');
+            const existing = allWeightLogs.find(l => l.date === selectedWeightDateStr);
+            input.value = existing ? existing.weight : '';
+        };
+
         window.saveBodyWeight = async () => {
             const input = document.getElementById('body-weight-input');
             const val = parseFloat(input.value.replace(',', '.'));
@@ -577,11 +605,10 @@
                 return;
             }
 
-            const todayStr = getLocalDateStr(new Date());
             try {
-                await setDoc(doc(db, `users/${currentUser.uid}/weightLogs`, todayStr), {
+                await setDoc(doc(db, `users/${currentUser.uid}/weightLogs`, selectedWeightDateStr), {
                     weight: val,
-                    date: todayStr,
+                    date: selectedWeightDateStr,
                     ts: serverTimestamp()
                 }, { merge: true });
 
@@ -604,18 +631,19 @@
         };
 
         function renderWeightSection() {
-            const todayStr = getLocalDateStr(new Date());
+            updateWeightDatePill();
             const input = document.getElementById('body-weight-input');
-            const todayLog = allWeightLogs.find(l => l.date === todayStr);
+            const selectedLog = allWeightLogs.find(l => l.date === selectedWeightDateStr);
             
-            // Pré-remplir avec le poids d'aujourd'hui si déjà saisi, sinon laisser le placeholder du dernier poids connu
-            if (todayLog && document.activeElement !== input) {
-                input.value = todayLog.weight;
-            } else if (allWeightLogs.length > 0 && !input.value) {
-                input.placeholder = allWeightLogs[allWeightLogs.length - 1].weight;
+            if (document.activeElement !== input) {
+                if (selectedLog) {
+                    input.value = selectedLog.weight;
+                } else if (allWeightLogs.length > 0 && !input.value) {
+                    input.placeholder = allWeightLogs[allWeightLogs.length - 1].weight;
+                }
             }
 
-            // Badge de variation (comparaison entre la 1ère et la dernière pesée)
+            // Badge de variation
             const badge = document.getElementById('weight-variation-badge');
             if (allWeightLogs.length >= 2) {
                 const first = allWeightLogs[0].weight;
@@ -652,21 +680,23 @@
                 });
             }
 
-            // Graphique Chart.js avec échelle Y équilibrée
+            // Graphique Chart.js avec échelle temporelle réelle et axe Y équilibré
             const ctx = document.getElementById('weight-chart').getContext('2d');
             if (weightChartInstance) weightChartInstance.destroy();
 
             if (allWeightLogs.length === 0) return;
 
-            const labels = allWeightLogs.map(l => {
+            const timeSeriesData = allWeightLogs.map(l => {
                 const parts = l.date.split('-');
-                return new Date(parts[0], parts[1] - 1, parts[2]).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+                return {
+                    x: new Date(parts[0], parts[1] - 1, parts[2]),
+                    y: l.weight
+                };
             });
-            const dataPoints = allWeightLogs.map(l => l.weight);
 
-            // Calcul intelligent de la zone de poids (min/max avec marge équilibrée de ±3kg)
-            const minVal = Math.min(...dataPoints);
-            const maxVal = Math.max(...dataPoints);
+            const weights = allWeightLogs.map(l => l.weight);
+            const minVal = Math.min(...weights);
+            const maxVal = Math.max(...weights);
             const yMin = Math.max(0, Math.floor(minVal - 3));
             const yMax = Math.ceil(maxVal + 3);
 
@@ -676,10 +706,9 @@
             weightChartInstance = new Chart(ctx, {
                 type: 'line',
                 data: {
-                    labels: labels,
                     datasets: [{
                         label: 'Poids (kg)',
-                        data: dataPoints,
+                        data: timeSeriesData,
                         borderColor: '#10b981',
                         backgroundColor: 'rgba(16, 185, 129, 0.12)',
                         borderWidth: 3.5,
@@ -687,7 +716,7 @@
                         pointBackgroundColor: '#121212',
                         pointBorderColor: '#10b981',
                         pointBorderWidth: 2.5,
-                        tension: 0.35,
+                        tension: 0.25,
                         fill: true
                     }]
                 },
@@ -698,6 +727,10 @@
                         legend: { display: false },
                         tooltip: {
                             callbacks: {
+                                title: (items) => {
+                                    if (!items.length) return '';
+                                    return new Date(items[0].parsed.x).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+                                },
                                 label: (context) => `${context.parsed.y} kg`
                             }
                         }
@@ -714,8 +747,20 @@
                             }
                         },
                         x: {
+                            type: 'time',
+                            time: {
+                                unit: 'day',
+                                displayFormats: {
+                                    day: 'd MMM'
+                                }
+                            },
                             grid: { display: false },
-                            ticks: { color: '#94a3b8', maxRotation: 0, autoSkip: true }
+                            ticks: {
+                                color: '#94a3b8',
+                                maxRotation: 0,
+                                autoSkip: true,
+                                maxTicksLimit: 6
+                            }
                         }
                     }
                 }
